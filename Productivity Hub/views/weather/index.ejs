@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - <%= appName %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="/"><%= appName %></a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="/"><i class="fas fa-home"></i> Home</a>
+        <a class="nav-link" href="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+        <a class="nav-link active" href="/weather"><i class="fas fa-cloud-sun"></i> Weather</a>
+        <a class="nav-link" href="/blog"><i class="fas fa-blog"></i> Blog</a>
+        <a class="nav-link" href="/api"><i class="fas fa-code"></i> API</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid mt-4">
+    <div class="row">
+      <div class="col-12">
+        <h1><i class="fas fa-cloud-sun text-primary"></i> Weather Dashboard</h1>
+        <p class="text-muted">Check current weather conditions for cities around the world</p>
+      </div>
+    </div>
+
+    <!-- Weather Search Form -->
+    <div class="row mb-4">
+      <div class="col-md-6 mx-auto">
+        <div class="card">
+          <div class="card-header">
+            <h5><i class="fas fa-search"></i> Search Weather</h5>
+          </div>
+          <div class="card-body">
+            <form method="POST" action="/weather" id="weatherForm">
+              <div class="input-group">
+                <input type="text" class="form-control" name="city" id="cityInput" 
+                       placeholder="Enter city name..." value="<%= city || '' %>" required>
+                <button class="btn btn-primary" type="submit">
+                  <i class="fas fa-search"></i> Get Weather
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <% if (error) { %>
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="alert alert-danger" role="alert">
+          <i class="fas fa-exclamation-triangle"></i> <%= error %>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Weather Display -->
+    <% if (weather) { %>
+    <div class="row mb-4">
+      <div class="col-md-8 mx-auto">
+        <div class="card border-primary">
+          <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+              <i class="fas fa-map-marker-alt"></i> 
+              <%= weather.city %><% if (weather.country) { %>, <%= weather.country %><% } %>
+            </h4>
+          </div>
+          <div class="card-body text-center">
+            <div class="row">
+              <div class="col-md-6">
+                <div class="weather-main">
+                  <% if (weather.icon) { %>
+                  <img src="http://openweathermap.org/img/wn/<%= weather.icon %>@4x.png" 
+                       alt="<%= weather.description %>" class="weather-icon">
+                  <% } else { %>
+                  <i class="fas fa-sun fa-4x text-warning"></i>
+                  <% } %>
+                  <h1 class="display-4 text-primary"><%= weather.temperature %>°C</h1>
+                  <p class="lead text-capitalize"><%= weather.description %></p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="weather-details">
+                  <div class="row">
+                    <div class="col-6 mb-3">
+                      <div class="card bg-light">
+                        <div class="card-body text-center">
+                          <i class="fas fa-tint fa-2x text-info"></i>
+                          <h5>Humidity</h5>
+                          <h4><%= weather.humidity %>%</h4>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                      <div class="card bg-light">
+                        <div class="card-body text-center">
+                          <i class="fas fa-wind fa-2x text-secondary"></i>
+                          <h5>Wind Speed</h5>
+                          <h4><%= weather.windSpeed %> m/s</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer text-muted text-center">
+            <small><i class="fas fa-clock"></i> Last updated: <%= new Date().toLocaleString() %></small>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Indian States and UTs Section -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <h5><i class="fas fa-flag text-success"></i> India - All States & Union Territories</h5>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <!-- Northern States -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-primary"><i class="fas fa-mountain"></i> Northern States</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Delhi">Delhi</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Chandigarh">Chandigarh</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Shimla">Shimla (Himachal Pradesh)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Srinagar">Srinagar (Jammu & Kashmir)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Amritsar">Amritsar (Punjab)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Ludhiana">Ludhiana (Punjab)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Dehradun">Dehradun (Uttarakhand)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Haridwar">Haridwar (Uttarakhand)</button>
+                </div>
+              </div>
+              
+              <!-- Western States -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-warning"><i class="fas fa-sun"></i> Western States</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Mumbai">Mumbai (Maharashtra)</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Pune">Pune (Maharashtra)</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Nagpur">Nagpur (Maharashtra)</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Ahmedabad">Ahmedabad (Gujarat)</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Surat">Surat (Gujarat)</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Jaipur">Jaipur (Rajasthan)</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Jodhpur">Jodhpur (Rajasthan)</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Udaipur">Udaipur (Rajasthan)</button>
+                </div>
+              </div>
+              
+              <!-- Eastern States -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-success"><i class="fas fa-leaf"></i> Eastern States</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Kolkata">Kolkata (West Bengal)</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Darjeeling">Darjeeling (West Bengal)</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Bhubaneswar">Bhubaneswar (Odisha)</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Puri">Puri (Odisha)</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Patna">Patna (Bihar)</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Gaya">Gaya (Bihar)</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Ranchi">Ranchi (Jharkhand)</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Jamshedpur">Jamshedpur (Jharkhand)</button>
+                </div>
+              </div>
+              
+              <!-- Southern States -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-info"><i class="fas fa-water"></i> Southern States</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Bangalore">Bangalore (Karnataka)</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Mysore">Mysore (Karnataka)</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Chennai">Chennai (Tamil Nadu)</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Madurai">Madurai (Tamil Nadu)</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Hyderabad">Hyderabad (Telangana)</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Warangal">Warangal (Telangana)</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Kochi">Kochi (Kerala)</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Thiruvananthapuram">Thiruvananthapuram (Kerala)</button>
+                </div>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row">
+              <!-- Central States -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-secondary"><i class="fas fa-map"></i> Central States</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Bhopal">Bhopal (Madhya Pradesh)</button>
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Indore">Indore (Madhya Pradesh)</button>
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Gwalior">Gwalior (Madhya Pradesh)</button>
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Raipur">Raipur (Chhattisgarh)</button>
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Bilaspur">Bilaspur (Chhattisgarh)</button>
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Lucknow">Lucknow (Uttar Pradesh)</button>
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Kanpur">Kanpur (Uttar Pradesh)</button>
+                  <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Varanasi">Varanasi (Uttar Pradesh)</button>
+                </div>
+              </div>
+              
+              <!-- Northeast States -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-danger"><i class="fas fa-tree"></i> Northeast States</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Guwahati">Guwahati (Assam)</button>
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Dibrugarh">Dibrugarh (Assam)</button>
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Shillong">Shillong (Meghalaya)</button>
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Aizawl">Aizawl (Mizoram)</button>
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Kohima">Kohima (Nagaland)</button>
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Imphal">Imphal (Manipur)</button>
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Agartala">Agartala (Tripura)</button>
+                  <button class="btn btn-outline-danger btn-sm city-btn" data-city="Itanagar">Itanagar (Arunachal Pradesh)</button>
+                </div>
+              </div>
+              
+              <!-- Union Territories -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-dark"><i class="fas fa-landmark"></i> Union Territories</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="Port Blair">Port Blair (A&N Islands)</button>
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="Kavaratti">Kavaratti (Lakshadweep)</button>
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="Puducherry">Puducherry</button>
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="Daman">Daman (Daman & Diu)</button>
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="Silvassa">Silvassa (Dadra & Nagar Haveli)</button>
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="Leh">Leh (Ladakh)</button>
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="Kargil">Kargil (Ladakh)</button>
+                  <button class="btn btn-outline-dark btn-sm city-btn" data-city="New Delhi">New Delhi</button>
+                </div>
+              </div>
+              
+              <!-- Additional Major Cities -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-primary"><i class="fas fa-city"></i> More Major Cities</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Agra">Agra (Uttar Pradesh)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Coimbatore">Coimbatore (Tamil Nadu)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Vijayawada">Vijayawada (Andhra Pradesh)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Visakhapatnam">Visakhapatnam (Andhra Pradesh)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Nashik">Nashik (Maharashtra)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Aurangabad">Aurangabad (Maharashtra)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Rajkot">Rajkot (Gujarat)</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Vadodara">Vadodara (Gujarat)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- International Cities Section -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <h5><i class="fas fa-globe"></i> International Cities</h5>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <!-- United States -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-primary"><i class="fas fa-flag-usa"></i> United States</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="New York">New York</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Los Angeles">Los Angeles</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Chicago">Chicago</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Miami">Miami</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="Las Vegas">Las Vegas</button>
+                  <button class="btn btn-outline-primary btn-sm city-btn" data-city="San Francisco">San Francisco</button>
+                </div>
+              </div>
+              
+              <!-- United Kingdom -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-success"><i class="fas fa-flag"></i> United Kingdom</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="London">London</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Manchester">Manchester</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Birmingham">Birmingham</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Liverpool">Liverpool</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Edinburgh">Edinburgh</button>
+                  <button class="btn btn-outline-success btn-sm city-btn" data-city="Glasgow">Glasgow</button>
+                </div>
+              </div>
+              
+              <!-- Other Countries -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-warning"><i class="fas fa-flag"></i> Europe</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Paris">Paris, France</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Berlin">Berlin, Germany</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Rome">Rome, Italy</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Madrid">Madrid, Spain</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Amsterdam">Amsterdam, Netherlands</button>
+                  <button class="btn btn-outline-warning btn-sm city-btn" data-city="Moscow">Moscow, Russia</button>
+                </div>
+              </div>
+              
+              <!-- Asia Pacific -->
+              <div class="col-lg-3 col-md-6">
+                <h6 class="text-info"><i class="fas fa-flag"></i> Asia Pacific</h6>
+                <div class="d-grid gap-1">
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Tokyo">Tokyo, Japan</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Beijing">Beijing, China</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Seoul">Seoul, South Korea</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Singapore">Singapore</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Sydney">Sydney, Australia</button>
+                  <button class="btn btn-outline-info btn-sm city-btn" data-city="Bangkok">Bangkok, Thailand</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Handle city button clicks
+    document.querySelectorAll('.city-btn').forEach(button => {
+      button.addEventListener('click', function() {
+        const city = this.getAttribute('data-city');
+        document.getElementById('cityInput').value = city;
+        document.getElementById('weatherForm').submit();
+      });
+    });
+
+    // Add loading state
+    document.getElementById('weatherForm').addEventListener('submit', function() {
+      const button = this.querySelector('button[type="submit"]');
+      button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+      button.disabled = true;
+    });
+  </script>
+
+  <style>
+    .weather-icon {
+      width: 100px;
+      height: 100px;
+    }
+    .city-btn {
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+    .weather-main {
+      padding: 1rem;
+    }
+    .card {
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    .col-lg-3, .col-md-6 {
+      margin-bottom: 1rem;
+    }
+    h6 {
+      border-bottom: 2px solid #dee2e6;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</body>
+</html>

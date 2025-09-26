@@ -1,0 +1,173 @@
+<%- include('../layouts/main') -%>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <h4><i class="fas fa-edit"></i> Edit Task</h4>
+                </div>
+                <div class="card-body">
+                    <% if (error) { %>
+                        <div class="alert alert-danger" role="alert">
+                            <%= error %>
+                        </div>
+                    <% } %>
+                    
+                    <% if (message) { %>
+                        <div class="alert alert-success" role="alert">
+                            <%= message %>
+                        </div>
+                    <% } %>
+
+                    <form action="/tasks/<%= task._id %>/edit" method="POST">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Task Title *</label>
+                            <input 
+                                type="text" 
+                                class="form-control" 
+                                id="title" 
+                                name="title" 
+                                value="<%= task.title %>"
+                                required 
+                                maxlength="200"
+                            >
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea 
+                                class="form-control" 
+                                id="description" 
+                                name="description" 
+                                rows="4" 
+                                maxlength="1000"
+                            ><%= task.description || '' %></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="status" class="form-label">Status</label>
+                                    <select class="form-select" id="status" name="status">
+                                        <option value="pending" <%= task.status === 'pending' ? 'selected' : '' %>>Pending</option>
+                                        <option value="in-progress" <%= task.status === 'in-progress' ? 'selected' : '' %>>In Progress</option>
+                                        <option value="completed" <%= task.status === 'completed' ? 'selected' : '' %>>Completed</option>
+                                        <option value="cancelled" <%= task.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="priority" class="form-label">Priority</label>
+                                    <select class="form-select" id="priority" name="priority">
+                                        <option value="low" <%= task.priority === 'low' ? 'selected' : '' %>>Low</option>
+                                        <option value="medium" <%= task.priority === 'medium' ? 'selected' : '' %>>Medium</option>
+                                        <option value="high" <%= task.priority === 'high' ? 'selected' : '' %>>High</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="category" class="form-label">Category</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        id="category" 
+                                        name="category" 
+                                        value="<%= task.category || '' %>"
+                                        placeholder="e.g., Work, Personal, Study"
+                                        maxlength="50"
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="dueDate" class="form-label">Due Date</label>
+                                    <input 
+                                        type="datetime-local" 
+                                        class="form-control" 
+                                        id="dueDate" 
+                                        name="dueDate" 
+                                        value="<%= task.dueDate ? new Date(task.dueDate.getTime() - task.dueDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '' %>"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="tags" class="form-label">Tags</label>
+                            <input 
+                                type="text" 
+                                class="form-control" 
+                                id="tags" 
+                                name="tags" 
+                                value="<%= task.tags ? task.tags.join(', ') : '' %>"
+                                placeholder="Enter tags separated by commas"
+                            >
+                            <div class="form-text">Separate tags with commas (e.g., urgent, meeting, project)</div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="/tasks" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Tasks
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Update Task
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-resize textarea
+document.getElementById('description').addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = (this.scrollHeight) + 'px';
+});
+
+// Character counter for title
+document.getElementById('title').addEventListener('input', function() {
+    const maxLength = 200;
+    const currentLength = this.value.length;
+    const remaining = maxLength - currentLength;
+    
+    if (!document.getElementById('title-counter')) {
+        const counter = document.createElement('div');
+        counter.id = 'title-counter';
+        counter.className = 'form-text';
+        this.parentNode.appendChild(counter);
+    }
+    
+    const counter = document.getElementById('title-counter');
+    counter.textContent = `${remaining} characters remaining`;
+    counter.style.color = remaining < 20 ? '#dc3545' : '#6c757d';
+});
+
+// Character counter for description
+document.getElementById('description').addEventListener('input', function() {
+    const maxLength = 1000;
+    const currentLength = this.value.length;
+    const remaining = maxLength - currentLength;
+    
+    if (!document.getElementById('desc-counter')) {
+        const counter = document.createElement('div');
+        counter.id = 'desc-counter';
+        counter.className = 'form-text';
+        this.parentNode.appendChild(counter);
+    }
+    
+    const counter = document.getElementById('desc-counter');
+    counter.textContent = `${remaining} characters remaining`;
+    counter.style.color = remaining < 100 ? '#dc3545' : '#6c757d';
+});
+</script>

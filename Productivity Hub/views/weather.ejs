@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - <%= appName %></title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+            color: white;
+            text-align: center;
+        }
+        .weather-card {
+            background: rgba(255,255,255,0.1);
+            padding: 3rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            margin-top: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .weather-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        .temp {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        .description {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin: 10px;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        .btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+        .weather-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+        .info-item {
+            background: rgba(255,255,255,0.1);
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .info-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌤️ Weather - <%= appName %></h1>
+        
+        <div class="weather-card">
+            <div class="weather-icon">☀️</div>
+            <div class="temp">22°C</div>
+            <div class="description">Sunny and Clear</div>
+            
+            <div class="weather-info">
+                <div class="info-item">
+                    <div class="info-value">65%</div>
+                    <div class="info-label">Humidity</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-value">15 km/h</div>
+                    <div class="info-label">Wind Speed</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-value">1013 hPa</div>
+                    <div class="info-label">Pressure</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-value">10 km</div>
+                    <div class="info-label">Visibility</div>
+                </div>
+            </div>
+            
+            <p style="font-size: 0.9rem; opacity: 0.7; margin-top: 2rem;">
+                📍 Sample Weather Data • Last updated: Just now
+            </p>
+            
+            <% if (currentUser) { %>
+                <p>Hello, <%= currentUser.username %>! 👋</p>
+                <a href="/tasks" class="btn">View Your Tasks</a>
+            <% } %>
+            
+            <a href="/" class="btn">← Back to Home</a>
+        </div>
+    </div>
+</body>
+</html>

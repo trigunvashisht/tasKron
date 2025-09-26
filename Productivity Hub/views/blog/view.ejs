@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - <%= appName %></title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 50px auto; background: white; padding: 30px; border-radius: 10px; }
+        .back-link { margin-bottom: 20px; }
+        .task-meta { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        .btn { padding: 10px 20px; margin: 5px; text-decoration: none; border-radius: 5px; display: inline-block; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="back-link">
+            <a href="/tasks">← Back to Tasks</a>
+        </div>
+        
+        <h1><%= task.title %></h1>
+        
+        <div class="task-meta">
+            <p><strong>Status:</strong> <%= task.status %></p>
+            <p><strong>Priority:</strong> <%= task.priority %></p>
+            <% if (task.category) { %>
+                <p><strong>Category:</strong> <%= task.category %></p>
+            <% } %>
+            <% if (task.dueDate) { %>
+                <p><strong>Due Date:</strong> <%= new Date(task.dueDate).toLocaleDateString() %></p>
+            <% } %>
+            <p><strong>Created:</strong> <%= new Date(task.createdAt).toLocaleDateString() %></p>
+        </div>
+        
+        <% if (task.description) { %>
+            <h3>Description</h3>
+            <p><%= task.description %></p>
+        <% } %>
+        
+        <% if (task.tags && task.tags.length > 0) { %>
+            <h3>Tags</h3>
+            <p><%= task.tags.join(', ') %></p>
+        <% } %>
+        
+        <div style="margin-top: 30px;">
+            <a href="/tasks/<%= task._id %>/edit" class="btn btn-primary">Edit Task</a>
+            <form method="POST" action="/tasks/<%= task._id %>/delete" style="display: inline;">
+                <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure?')">Delete Task</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

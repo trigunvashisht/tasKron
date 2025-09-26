@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - <%= appName %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="/"><%= appName %></a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="/"><i class="fas fa-home"></i> Home</a>
+        <a class="nav-link active" href="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+        <a class="nav-link" href="/weather"><i class="fas fa-cloud-sun"></i> Weather</a>
+        <a class="nav-link" href="/blog"><i class="fas fa-blog"></i> Blog</a>
+        <a class="nav-link" href="/api"><i class="fas fa-code"></i> API</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-4">
+    <div class="row">
+      <div class="col-md-8 mx-auto">
+        <h1><i class="fas fa-edit text-primary"></i> Edit Task</h1>
+        <p class="text-muted">Update your task details</p>
+
+        <div class="card">
+          <div class="card-body">
+            <form id="editTaskForm">
+              <input type="hidden" id="taskId" value="<%= task._id %>">
+              
+              <div class="mb-3">
+                <label for="title" class="form-label">Task Title *</label>
+                <input type="text" class="form-control" id="title" name="title" required 
+                       value="<%= task.title %>" placeholder="Enter task title...">
+              </div>
+
+              <div class="mb-3">
+                <label for="description" class="form-label">Description</label>
+                <textarea class="form-control" id="description" name="description" rows="3" 
+                          placeholder="Describe your task..."><%= task.description || '' %></textarea>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="priority" class="form-label">Priority</label>
+                    <select class="form-select" id="priority" name="priority">
+                      <option value="low" <%= task.priority === 'low' ? 'selected' : '' %>>Low</option>
+                      <option value="medium" <%= task.priority === 'medium' ? 'selected' : '' %>>Medium</option>
+                      <option value="high" <%= task.priority === 'high' ? 'selected' : '' %>>High</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="status" class="form-label">Status</label>
+                    <select class="form-select" id="status" name="status">
+                      <option value="pending" <%= task.status === 'pending' ? 'selected' : '' %>>Pending</option>
+                      <option value="in-progress" <%= task.status === 'in-progress' ? 'selected' : '' %>>In Progress</option>
+                      <option value="completed" <%= task.status === 'completed' ? 'selected' : '' %>>Completed</option>
+                      <option value="cancelled" <%= task.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="dueDate" class="form-label">Due Date</label>
+                    <input type="date" class="form-control" id="dueDate" name="dueDate" 
+                           value="<%= task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '' %>">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="category" class="form-label">Category</label>
+                    <select class="form-select" id="category" name="category">
+                      <option value="">Select category...</option>
+                      <option value="Work" <%= task.category === 'Work' ? 'selected' : '' %>>Work</option>
+                      <option value="Personal" <%= task.category === 'Personal' ? 'selected' : '' %>>Personal</option>
+                      <option value="Health" <%= task.category === 'Health' ? 'selected' : '' %>>Health</option>
+                      <option value="Learning" <%= task.category === 'Learning' ? 'selected' : '' %>>Learning</option>
+                      <option value="Finance" <%= task.category === 'Finance' ? 'selected' : '' %>>Finance</option>
+                      <option value="Home" <%= task.category === 'Home' ? 'selected' : '' %>>Home</option>
+                      <option value="Travel" <%= task.category === 'Travel' ? 'selected' : '' %>>Travel</option>
+                      <option value="Shopping" <%= task.category === 'Shopping' ? 'selected' : '' %>>Shopping</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="tags" class="form-label">Tags</label>
+                <input type="text" class="form-control" id="tags" name="tags" 
+                       value="<%= task.tags ? task.tags.join(', ') : '' %>"
+                       placeholder="urgent, important, meeting (comma separated)">
+                <div class="form-text">Separate tags with commas</div>
+              </div>
+
+              <div class="d-flex justify-content-between">
+                <a href="/tasks" class="btn btn-secondary">
+                  <i class="fas fa-arrow-left"></i> Back to Tasks
+                </a>
+                <div>
+                  <button type="button" class="btn btn-danger me-2" onclick="deleteTask()">
+                    <i class="fas fa-trash"></i> Delete
+                  </button>
+                  <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Update Task
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Form submission
+    document.getElementById('editTaskForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const taskId = document.getElementById('taskId').value;
+      const formData = new FormData(this);
+      const data = Object.fromEntries(formData);
+      
+      // Show loading state
+      const submitBtn = this.querySelector('button[type="submit"]');
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+      submitBtn.disabled = true;
+      
+      fetch(`/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          alert('Task updated successfully!');
+          window.location.href = '/tasks';
+        } else {
+          alert('Error updating task: ' + (data.message || 'Unknown error'));
+          submitBtn.innerHTML = '<i class="fas fa-save"></i> Update Task';
+          submitBtn.disabled = false;
+        }
+      })
+      .catch(err => {
+        alert('Error updating task: ' + err.message);
+        submitBtn.innerHTML = '<i class="fas fa-save"></i> Update Task';
+        submitBtn.disabled = false;
+      });
+    });
+    
+    function deleteTask() {
+      if (confirm('Are you sure you want to delete this task?')) {
+        const taskId = document.getElementById('taskId').value;
+        
+        fetch(`/tasks/${taskId}`, {
+          method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            alert('Task deleted successfully!');
+            window.location.href = '/tasks';
+          } else {
+            alert('Error deleting task: ' + (data.message || 'Unknown error'));
+          }
+        })
+        .catch(err => {
+          alert('Error deleting task: ' + err.message);
+        });
+      }
+    }
+  </script>
+</body>
+</html>
