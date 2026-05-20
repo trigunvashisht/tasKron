@@ -1,0 +1,64 @@
+version: '3.8'
+services:
+  redis:
+    image: redis:7
+    ports:
+      - '6379:6379'
+
+  rabbit:
+    image: rabbitmq:3-management
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+
+  mongo:
+    image: mongo:6
+    ports:
+      - '27017:27017'
+
+  api-service:
+    build: ./microservices/api-service
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET}
+      - SERVICE_SECRET=${SERVICE_SECRET}
+      - SERVICE_NAME=api-service
+    ports:
+      - '4000:4000'
+    depends_on:
+      - redis
+      - auth-service
+
+  ws-service:
+    build: ./microservices/ws-service
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET}
+      - SERVICE_SECRET=${SERVICE_SECRET}
+      - SERVICE_NAME=ws-service
+    ports:
+      - '4001:4001'
+    depends_on:
+      - redis
+      - auth-service
+
+  worker:
+    build: ./microservices/worker
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET}
+      - SERVICE_SECRET=${SERVICE_SECRET}
+    depends_on:
+      - redis
+      - auth-service
+
+  auth-service:
+    build: ./microservices/auth-service
+    environment:
+      - JWT_SECRET=${JWT_SECRET}
+      - SERVICE_SECRET=${SERVICE_SECRET}
+      - PORT=4100
+    ports:
+      - '4100:4100'
+    depends_on:
+      - redis

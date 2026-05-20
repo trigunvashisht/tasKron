@@ -1,4 +1,6 @@
 const express = require('express');
+const http = require('http');
+const WebSocket = require('ws');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
@@ -6,7 +8,110 @@ const MongoStore = require('connect-mongo');
 const helmet = require('helmet');
 const winston = require('winston');
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config()
+const IORedis = require('ioredis');
+const amqplib = require('amqplib');
+const BlogManager = require('./modules/BlogManager');
+
+const REDIS_URL = process.env.REDIS_URL;
+const RABBIT_URL = process.env.RABBIT_URL || process.env.RABBITMQ_URL;
+
+// Redis for Pub/Sub (optional - only if REDIS_URL is set)
+let redisPub = null;
+if (REDIS_URL) {
+  try {
+    redisPub = new IORedis(REDIS_URL, {
+      maxRetriesPerRequest: 1,
+      retryStrategy: () => null,
+      enableReadyCheck: false,
+      lazyConnect: true
+    });
+    redisPub.on('error', () => {}); // Silent error handling
+    console.log('✅ Redis publisher configured (optional)');
+  } catch (err) {
+    console.warn('⚠️  Redis publisher disabled:', err.message);
+  }
+} else {
+  console.log('ℹ️  Redis not configured - running without cache');
+}
+
+// Redis for Caching (optional)
+let redisCache = null;
+if (REDIS_URL) {
+  try {
+    redisCache = new IORedis(REDIS_URL, {
+      maxRetriesPerRequest: 1,
+      retryStrategy: () => null,
+      enableReadyCheck: false,
+      lazyConnect: true
+    });
+    redisCache.on('error', () => {}); // Silent error handling
+    console.log('✅ Redis cache configured (optional)');
+  } catch (err) {
+    console.warn('⚠️  Redis cache disabled:', err.message);
+  }
+}
+
+// Cache helper functions
+const CACHE_TTL = 300; // 5 minutes in seconds
+
+async function getCachedData(key) {
+  if (!redisCache) return null;
+  try {
+    const data = await redisCache.get(key);
+    if (data) {
+      console.log(`🎯 Cache HIT: ${key}`);
+      return JSON.parse(data);
+    }
+    console.log(`❌ Cache MISS: ${key}`);
+    return null;
+  } catch (err) {
+    console.warn('Cache get error:', err.message);
+    return null;
+  }
+}
+
+async function setCachedData(key, data, ttl = CACHE_TTL) {
+  if (!redisCache) return;
+  try {
+    await redisCache.setex(key, ttl, JSON.stringify(data));
+    console.log(`💾 Cache SET: ${key} (TTL: ${ttl}s)`);
+  } catch (err) {
+    console.warn('Cache set error:', err.message);
+  }
+}
+
+async function invalidateCache(pattern) {
+  if (!redisCache) return;
+  try {
+    const keys = await redisCache.keys(pattern);
+    if (keys.length > 0) {
+      await redisCache.del(...keys);
+      console.log(`🗑️  Cache INVALIDATED: ${keys.length} keys matching ${pattern}`);
+    }
+  } catch (err) {
+    console.warn('Cache invalidate error:', err.message);
+  }
+}
+
+async function publishRabbit(queue, payload) {
+  if (!RABBIT_URL) {
+    console.warn('RABBIT_URL not set — skipping RabbitMQ publishes');
+    return;
+  }
+
+  try {
+    const conn = await amqplib.connect(RABBIT_URL);
+    const ch = await conn.createChannel();
+    await ch.assertQueue(queue, { durable: true });
+    ch.sendToQueue(queue, Buffer.from(JSON.stringify(payload)), { persistent: true });
+    await ch.close();
+    await conn.close();
+  } catch (err) {
+    console.error('Rabbit publish error:', err.message || err);
+    console.warn('Rabbit publish error:', err);
+  }
+}
 
 
 const app = express();
@@ -28,6 +133,14 @@ const logger = winston.createLogger({
     })
   ]
 });
+
+// Blog manager (file-backed blog posts)
+let blogManager;
+try {
+  blogManager = new BlogManager();
+} catch (err) {
+  console.warn('Failed to initialize BlogManager:', err.message || err);
+}
 
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/productivityhub';
@@ -89,8 +202,10 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
+      scriptSrcAttr: ["'unsafe-inline'"],
       imgSrc: ["'self'", "data:", "https:"],
-      fontSrc: ["'self'", "https://cdnjs.cloudflare.com"]
+      fontSrc: ["'self'", "https://cdnjs.cloudflare.com"],
+      connectSrc: ["'self'", "ws://localhost:4001", "wss://localhost:4001", "https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"]
     }
   }
 }));
@@ -186,12 +301,38 @@ app.get('/', async (req, res) => {
 });
 
 // Blog Route
-app.get('/blog', (req, res) => {
+app.get('/blog', async (req, res) => {
   try {
+    if (!blogManager) {
+      return res.render('blog', {
+        title: 'Blog',
+        appName: res.locals.appName,
+        currentUser: res.locals.currentUser,
+        posts: [],
+        pagination: null,
+        stats: null,
+        search: '',
+        message: 'Blog manager not initialized.'
+      });
+    }
+
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const search = req.query.search || null;
+
+    const result = await blogManager.getAllBlogs({ page, limit, search });
+    const allBlogs = await blogManager.loadBlogs();
+    const stats = blogManager.getStats(allBlogs);
+
     res.render('blog', {
       title: 'Blog',
       appName: res.locals.appName,
-      currentUser: res.locals.currentUser
+      currentUser: res.locals.currentUser,
+      posts: result.data,
+      pagination: result.pagination,
+      stats: stats,
+      search: search || '',
+      message: null
     });
   } catch (error) {
     console.error('Blog route error:', error);
@@ -204,21 +345,123 @@ app.get('/blog', (req, res) => {
   }
 });
 
-// Weather Route
-app.get('/weather', (req, res) => {
+// New blog post form
+app.get('/blog/new', (req, res) => {
+  res.render('blog_new', {
+    title: 'Write New Blog Post',
+    appName: res.locals.appName,
+    currentUser: res.locals.currentUser,
+    error: null
+  });
+});
+
+// Create new blog post
+app.post('/blog/new', async (req, res) => {
   try {
+    if (!blogManager) {
+      throw new Error('Blog manager not initialized');
+    }
+    const { title, content, tags } = req.body;
+    if (!title || title.trim() === '') {
+      throw new Error('Blog title is required');
+    }
+    if (!content || content.trim() === '') {
+      throw new Error('Blog content is required');
+    }
+    await blogManager.createBlog({
+      title: title.trim(),
+      content: content.trim(),
+      tags: tags ? tags.split(',').map(t => t.trim()).filter(t => t) : []
+    });
+    res.redirect('/blog');
+  } catch (error) {
+    console.error('Create blog error:', error);
+    res.render('blog_new', {
+      title: 'Write New Blog Post',
+      appName: res.locals.appName,
+      currentUser: res.locals.currentUser,
+      error: error.message
+    });
+  }
+});
+
+// View single blog post
+app.get('/blog/post/:id', async (req, res) => {
+  try {
+    if (!blogManager) {
+      return res.status(500).send('Blog manager not initialized');
+    }
+
+    const post = await blogManager.getBlogById(req.params.id);
+    if (!post) {
+      return res.status(404).render('error', { status: 404, message: 'Post not found', appName: res.locals.appName });
+    }
+
+    res.render('blog_post', {
+      title: post.title,
+      appName: res.locals.appName,
+      post: post,
+      currentUser: res.locals.currentUser
+    });
+  } catch (err) {
+    console.error('Error loading post', err);
+    res.status(500).render('error', { status: 500, message: 'Error loading post', error: err, appName: res.locals.appName });
+  }
+});
+
+// Weather Route
+const WeatherService = require('./modules/WeatherService');
+const weatherService = new WeatherService();
+
+app.get('/weather', async (req, res) => {
+  try {
+    const defaultCity = 'Chandigarh';
+    const weather = await weatherService.getWeatherByCity(defaultCity);
     res.render('weather', {
       title: 'Weather',
       appName: res.locals.appName,
-      currentUser: res.locals.currentUser
+      currentUser: res.locals.currentUser,
+      weather,
+      error: null,
+      searchedCity: defaultCity
     });
   } catch (error) {
     console.error('Weather route error:', error);
-    res.status(500).render('error', {
-      status: 500,
-      message: 'Error loading weather page',
-      error: error,
-      appName: res.locals.appName
+    res.render('weather', {
+      title: 'Weather',
+      appName: res.locals.appName,
+      currentUser: res.locals.currentUser,
+      weather: null,
+      error: error.message,
+      searchedCity: null
+    });
+  }
+});
+
+app.post('/weather', async (req, res) => {
+  const { city } = req.body;
+  try {
+    if (!city || city.trim() === '') {
+      throw new Error('City name is required');
+    }
+    const weather = await weatherService.getWeatherByCity(city.trim());
+    res.render('weather', {
+      title: 'Weather',
+      appName: res.locals.appName,
+      currentUser: res.locals.currentUser,
+      weather,
+      error: null,
+      searchedCity: city.trim()
+    });
+  } catch (error) {
+    console.error('Weather search error:', error);
+    res.render('weather', {
+      title: 'Weather',
+      appName: res.locals.appName,
+      currentUser: res.locals.currentUser,
+      weather: null,
+      error: error.message,
+      searchedCity: city || null
     });
   }
 });
@@ -409,7 +652,18 @@ app.get('/auth/logout', (req, res) => {
 // Task Routes
 app.get('/tasks', requireAuth, async (req, res) => {
   try {
-    const tasks = await Task.find({ userId: req.session.userId }).sort({ createdAt: -1 });
+    const cacheKey = `user:${req.session.userId}:tasks`;
+    
+    // Try to get from cache first
+    let tasks = await getCachedData(cacheKey);
+    
+    if (!tasks) {
+      // Cache miss - fetch from database
+      tasks = await Task.find({ userId: req.session.userId }).sort({ createdAt: -1 });
+      
+      // Store in cache for 5 minutes
+      await setCachedData(cacheKey, tasks, CACHE_TTL);
+    }
     
     const stats = {
       total: tasks.length,
@@ -483,6 +737,39 @@ app.post('/tasks', requireAuth, async (req, res) => {
     
     await task.save();
     logger.info(`New task created by user ${req.session.email}: ${task.title}`);
+
+    // Invalidate user's task cache
+    await invalidateCache(`user:${req.session.userId}:tasks`);
+
+    // Broadcast to WebSocket clients for real-time updates
+    if (app.locals.broadcast) {
+      app.locals.broadcast('tasks:created', { 
+        id: task._id.toString(), 
+        title: task.title, 
+        userId: task.userId, 
+        createdAt: task.createdAt 
+      });
+    }
+
+    // Publish task created event to Redis pub/sub for realtime forwarding (only if configured)
+    try {
+      if (redisPub) {
+        const payload = { id: task._id, title: task.title, userId: task.userId, createdAt: task.createdAt };
+        await redisPub.publish('tasks:created', JSON.stringify(payload));
+        console.log('📢 Published to Redis:', 'tasks:created', payload);
+      } else {
+        console.log('ℹ️  Redis not configured, using WebSocket only');
+      }
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task created to Redis', err.message || err);
+    }
+
+    // Publish to RabbitMQ durable queue for workers (only if configured)
+    try {
+      await publishRabbit('task-events', { id: task._id, title: task.title, userId: task.userId });
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task created to RabbitMQ', err.message || err);
+    }
     
     res.redirect('/tasks');
   } catch (error) {
@@ -599,6 +886,7 @@ app.post('/tasks/:id', requireAuth, async (req, res) => {
     const taskTags = tags ? tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0) : [];
     
     // Update task fields
+    const prevStatus = task.status;
     task.title = title.trim();
     task.description = description?.trim();
     task.status = status;
@@ -607,17 +895,47 @@ app.post('/tasks/:id', requireAuth, async (req, res) => {
     task.dueDate = dueDate ? new Date(dueDate) : null;
     task.tags = taskTags;
     task.updatedAt = new Date();
-    
+
     // Set completion date if status changed to completed
-    if (status === 'completed' && task.status !== 'completed') {
+    if (status === 'completed' && prevStatus !== 'completed') {
       task.completedAt = new Date();
     } else if (status !== 'completed') {
       task.completedAt = null;
     }
-    
+
     await task.save();
     logger.info(`Task updated by user ${req.session.email}: ${task.title}`);
-    
+
+    // Invalidate user's task cache
+    await invalidateCache(`user:${req.session.userId}:tasks`);
+
+    // Broadcast to WebSocket clients for real-time updates
+    if (app.locals.broadcast) {
+      app.locals.broadcast('tasks:updated', { 
+        id: task._id.toString(), 
+        title: task.title, 
+        status: task.status, 
+        userId: task.userId, 
+        updatedAt: task.updatedAt 
+      });
+    }
+
+    // Publish task updated event
+    try {
+      if (redisPub) {
+        const payload = { id: task._id, title: task.title, status: task.status, userId: task.userId, updatedAt: task.updatedAt };
+        await redisPub.publish('tasks:updated', JSON.stringify(payload));
+      }
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task updated to Redis', err.message || err);
+    }
+
+    try {
+      await publishRabbit('task-events', { id: task._id, title: task.title, userId: task.userId, action: 'updated' });
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task updated to RabbitMQ', err.message || err);
+    }
+
     res.redirect('/tasks');
   } catch (error) {
     console.error('Update task error:', error);
@@ -628,6 +946,49 @@ app.post('/tasks/:id', requireAuth, async (req, res) => {
       error: error,
       appName: res.locals.appName
     });
+  }
+});
+
+// Change task status (AJAX endpoint)
+app.post('/tasks/:id/status', requireAuth, async (req, res) => {
+  try {
+    const { status } = req.body;
+    
+    if (!['pending', 'in-progress', 'completed', 'cancelled'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, userId: req.session.userId },
+      { status },
+      { new: true }
+    );
+
+    if (!task) {
+      return res.status(404).json({ error: 'Task not found' });
+    }
+
+    logger.info(`Task status updated by user ${req.session.email}: ${task.title} -> ${status}`);
+
+    // Invalidate user's task cache
+    await invalidateCache(`user:${req.session.userId}:tasks`);
+
+    // Publish task updated event
+    try {
+      if (redisPub) {
+        const payload = { id: task._id, title: task.title, userId: task.userId, status, updatedAt: new Date() };
+        await redisPub.publish('tasks:updated', JSON.stringify(payload));
+        console.log('📢 Published to Redis:', 'tasks:updated', payload);
+      }
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task updated to Redis', err.message || err);
+    }
+
+    res.json({ success: true, task });
+  } catch (error) {
+    console.error('Change status error:', error);
+    logger.error('Failed to change task status:', error);
+    res.status(500).json({ error: 'Failed to update task status' });
   }
 });
 
@@ -648,6 +1009,36 @@ app.post('/tasks/:id/delete', requireAuth, async (req, res) => {
     }
     
     logger.info(`Task deleted by user ${req.session.email}: ${task.title}`);
+
+    // Invalidate user's task cache
+    await invalidateCache(`user:${req.session.userId}:tasks`);
+
+    // Broadcast to WebSocket clients for real-time updates
+    if (app.locals.broadcast) {
+      app.locals.broadcast('tasks:deleted', { 
+        id: task._id.toString(), 
+        title: task.title, 
+        userId: task.userId, 
+        deletedAt: new Date() 
+      });
+    }
+
+    // Publish task deleted event
+    try {
+      if (redisPub) {
+        const payload = { id: task._id, title: task.title, userId: task.userId, deletedAt: new Date() };
+        await redisPub.publish('tasks:deleted', JSON.stringify(payload));
+      }
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task deleted to Redis', err.message || err);
+    }
+
+    try {
+      await publishRabbit('task-events', { id: task._id, title: task.title, userId: task.userId, action: 'deleted' });
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task deleted to RabbitMQ', err.message || err);
+    }
+
     res.redirect('/tasks');
   } catch (error) {
     console.error('Delete task error:', error);
@@ -658,6 +1049,47 @@ app.post('/tasks/:id/delete', requireAuth, async (req, res) => {
       error: error,
       appName: res.locals.appName
     });
+  }
+});
+
+// Delete task via AJAX (supports fetch DELETE requests)
+app.delete('/tasks/:id', requireAuth, async (req, res) => {
+  try {
+    const task = await Task.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.session.userId
+    });
+
+    if (!task) {
+      return res.status(404).json({ success: false, message: 'Task not found' });
+    }
+
+    logger.info(`Task deleted by user ${req.session.email}: ${task.title}`);
+
+    // Invalidate user's task cache
+    await invalidateCache(`user:${req.session.userId}:tasks`);
+
+    // Publish task deleted event to Redis and RabbitMQ if configured
+    try {
+      if (redisPub) {
+        const payload = { id: task._id, title: task.title, userId: task.userId, deletedAt: new Date() };
+        await redisPub.publish('tasks:deleted', JSON.stringify(payload));
+      }
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task deleted to Redis', err.message || err);
+    }
+
+    try {
+      await publishRabbit('task-events', { id: task._id, title: task.title, userId: task.userId, action: 'deleted' });
+    } catch (err) {
+      logger && logger.warn && logger.warn('Failed to publish task deleted to RabbitMQ', err.message || err);
+    }
+
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('Delete task error (DELETE):', error);
+    logger.error('Failed to delete task (DELETE):', error);
+    return res.status(500).json({ success: false, message: 'Failed to delete task' });
   }
 });
 
@@ -683,12 +1115,64 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start server
+// Start server with WebSocket support
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+const WS_PORT = process.env.WS_PORT || 4001; // nodemon restart trigger
+
+// Create HTTP server
+const server = http.createServer(app);
+
+// Create WebSocket server on port 4001
+let wss;
+try {
+  wss = new WebSocket.Server({ port: WS_PORT });
+
+  // WebSocket broadcast function
+  function broadcastToAll(event, payload) {
+    const message = JSON.stringify({ event, payload });
+    wss.clients.forEach(client => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+    console.log(`📡 Broadcast: ${event} to ${wss.clients.size} clients`);
+  }
+
+  // Export broadcast function for use in routes
+  app.locals.broadcast = broadcastToAll;
+
+  wss.on('connection', (ws) => {
+    console.log('✅ New WebSocket client connected');
+    ws.send(JSON.stringify({ event: 'connected', payload: { message: 'Welcome to Productivity Hub!' } }));
+
+    ws.on('close', () => {
+      console.log('❌ WebSocket client disconnected');
+    });
+
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error.message);
+    });
+  });
+
+  wss.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+      console.warn(`⚠️  WebSocket port ${WS_PORT} already in use — WebSocket disabled. Kill the process on that port and restart.`);
+    } else {
+      console.error('WebSocket server error:', error.message);
+    }
+  });
+
+  console.log(`🔌 WebSocket server on port ${WS_PORT}`);
+} catch (err) {
+  console.warn(`⚠️  WebSocket server could not start: ${err.message}`);
+}
+
+server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📱 Local: http://localhost:${PORT}`);
+  console.log(`🔌 WebSocket server on port ${WS_PORT}`);
   logger.info(`Server started on port ${PORT}`);
+  logger.info(`WebSocket server started on port ${WS_PORT}`);
 });
 
 module.exports = app;

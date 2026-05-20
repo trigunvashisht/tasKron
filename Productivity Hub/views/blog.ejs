@@ -1,60 +1,161 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= title %> - <%= appName %></title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 2rem;
-            color: white;
-            text-align: center;
-        }
-        .content {
-            background: rgba(255,255,255,0.1);
-            padding: 2rem;
-            border-radius: 10px;
-            backdrop-filter: blur(10px);
-            margin-top: 2rem;
-        }
-        .btn {
-            display: inline-block;
-            padding: 12px 24px;
-            background: #3498db;
-            color: white;
-            text-decoration: none;
-            border-radius: 5px;
-            margin-top: 20px;
-            transition: all 0.3s ease;
-        }
-        .btn:hover {
-            transform: translateY(-2px);
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - <%= appName %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body { background: #f0f4f8; }
+    .blog-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .blog-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+    .tag-badge { font-size: 0.78rem; }
+    .preview-text { color: #555; font-size: 0.95rem; }
+    .meta-text { font-size: 0.85rem; color: #888; }
+  </style>
 </head>
 <body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
     <div class="container">
-        <h1>Blog - <%= appName %></h1>
-        <div class="content">
-            <h2>📝 Welcome to our Blog!</h2>
-            <p>Content coming soon... Stay tuned for productivity tips and updates!</p>
-            
-            <% if (currentUser) { %>
-                <p>Hello, <%= currentUser.username %>! 👋</p>
-                <a href="/tasks" class="btn">View Your Tasks</a>
-            <% } %>
-            
-            <a href="/" class="btn">← Back to Home</a>
-        </div>
+      <a class="navbar-brand fw-bold" href="/"><i class="fas fa-bolt"></i> <%= appName %></a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="/"><i class="fas fa-home"></i> Home</a>
+        <a class="nav-link" href="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+        <a class="nav-link" href="/weather"><i class="fas fa-cloud-sun"></i> Weather</a>
+        <a class="nav-link active fw-bold" href="/blog"><i class="fas fa-blog"></i> Blog</a>
+      </div>
     </div>
+  </nav>
+
+  <div class="container py-4">
+
+    <!-- Header Row -->
+    <div class="row align-items-center mb-4">
+      <div class="col">
+        <h1 class="mb-0"><i class="fas fa-blog text-primary"></i> Blog & Notes</h1>
+        <% if (stats) { %>
+        <p class="text-muted mb-0 mt-1">
+          <%= stats.total %> post<%= stats.total !== 1 ? 's' : '' %>
+          <% if (stats.total > 0) { %> &nbsp;•&nbsp; <%= stats.totalReadingTime %> min total reading time<% } %>
+        </p>
+        <% } %>
+      </div>
+      <div class="col-auto">
+        <a href="/blog/new" class="btn btn-primary">
+          <i class="fas fa-pen"></i> Write New Post
+        </a>
+      </div>
+    </div>
+
+    <!-- Search Form -->
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <form method="GET" action="/blog" class="d-flex gap-2">
+          <input type="text" class="form-control" name="search"
+                 placeholder="Search posts..."
+                 value="<%= typeof search !== 'undefined' ? search : '' %>">
+          <button class="btn btn-outline-primary" type="submit">
+            <i class="fas fa-search"></i>
+          </button>
+          <% if (typeof search !== 'undefined' && search) { %>
+          <a href="/blog" class="btn btn-outline-secondary">
+            <i class="fas fa-times"></i>
+          </a>
+          <% } %>
+        </form>
+      </div>
+    </div>
+
+    <!-- Error / Info Message -->
+    <% if (typeof message !== 'undefined' && message) { %>
+    <div class="alert alert-info"><i class="fas fa-info-circle"></i> <%= message %></div>
+    <% } %>
+
+    <!-- Blog Posts -->
+    <% if (posts && posts.length > 0) { %>
+      <div class="row g-4">
+        <% posts.forEach(function(post) { %>
+        <div class="col-12">
+          <div class="card blog-card border-0 shadow-sm">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <h4 class="card-title mb-0">
+                  <a href="/blog/post/<%= post.id %>" class="text-decoration-none text-dark">
+                    <%= post.title %>
+                  </a>
+                </h4>
+              </div>
+              <p class="meta-text mb-2">
+                <i class="fas fa-calendar-alt"></i>
+                <%= new Date(post.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
+                &nbsp;•&nbsp;
+                <i class="fas fa-clock"></i> <%= post.readingTime %> min read
+              </p>
+              <p class="preview-text mb-3"><%= post.preview %></p>
+              <% if (post.tags && post.tags.length > 0) { %>
+              <div class="mb-2">
+                <% post.tags.forEach(function(tag) { %>
+                <span class="badge bg-secondary tag-badge me-1">#<%= tag %></span>
+                <% }) %>
+              </div>
+              <% } %>
+              <a href="/blog/post/<%= post.id %>" class="btn btn-sm btn-outline-primary mt-1">
+                Read More <i class="fas fa-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+
+      <!-- Pagination -->
+      <% if (pagination && (pagination.hasPrev || pagination.hasNext)) { %>
+      <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+          <li class="page-item <%= pagination.hasPrev ? '' : 'disabled' %>">
+            <a class="page-link" href="/blog?page=<%= pagination.prev %><%= typeof search !== 'undefined' && search ? '&search=' + encodeURIComponent(search) : '' %>">
+              <i class="fas fa-chevron-left"></i> Prev
+            </a>
+          </li>
+          <li class="page-item disabled">
+            <span class="page-link">Page <%= pagination.current %> of <%= pagination.total %></span>
+          </li>
+          <li class="page-item <%= pagination.hasNext ? '' : 'disabled' %>">
+            <a class="page-link" href="/blog?page=<%= pagination.next %><%= typeof search !== 'undefined' && search ? '&search=' + encodeURIComponent(search) : '' %>">
+              Next <i class="fas fa-chevron-right"></i>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <% } %>
+
+    <% } else { %>
+      <!-- Empty State -->
+      <div class="text-center py-5">
+        <i class="fas fa-feather-alt fa-4x text-muted mb-3"></i>
+        <h4 class="text-muted">
+          <% if (typeof search !== 'undefined' && search) { %>
+            No posts found for "<%= search %>"
+          <% } else { %>
+            No posts yet
+          <% } %>
+        </h4>
+        <p class="text-muted">
+          <% if (typeof search !== 'undefined' && search) { %>
+            Try a different search term or <a href="/blog">view all posts</a>.
+          <% } else { %>
+            Be the first to share something.
+          <% } %>
+        </p>
+        <a href="/blog/new" class="btn btn-primary mt-2">
+          <i class="fas fa-pen"></i> Write Your First Post
+        </a>
+      </div>
+    <% } %>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

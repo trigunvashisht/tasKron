@@ -1,0 +1,451 @@
+{
+  "info": {
+    "name": "Productivity Hub API",
+    "_postman_id": "productivity-hub-api",
+    "description": "Complete API collection for testing Productivity Hub microservices",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Checks",
+      "item": [
+        {
+          "name": "API Service Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Auth Service Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4100/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4100",
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "WebSocket Service Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4001/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4001",
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Get Service Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceSecret\": \"dev-service-secret\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:4000/auth/service-token",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["auth", "service-token"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks - CRUD",
+      "item": [
+        {
+          "name": "Get All Tasks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/tasks",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["tasks"]
+            }
+          }
+        },
+        {
+          "name": "Get Task by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/tasks/123",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["tasks", "123"]
+            }
+          }
+        },
+        {
+          "name": "Create Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer YOUR_TOKEN_HERE"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test Task from Postman\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:4000/tasks",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["tasks"]
+            }
+          }
+        },
+        {
+          "name": "Update Task",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer YOUR_TOKEN_HERE"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Task Title\",\n  \"status\": \"completed\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:4000/tasks/123",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["tasks", "123"]
+            }
+          }
+        },
+        {
+          "name": "Patch Task",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer YOUR_TOKEN_HERE"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:4000/tasks/123",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["tasks", "123"]
+            }
+          }
+        },
+        {
+          "name": "Delete Task",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer YOUR_TOKEN_HERE"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:4000/tasks/123",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["tasks", "123"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Test Endpoints",
+      "item": [
+        {
+          "name": "Echo GET",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/echo?param1=value1&param2=value2",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "echo"],
+              "query": [
+                {"key": "param1", "value": "value1"},
+                {"key": "param2", "value": "value2"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Echo POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hello from Postman\",\n  \"timestamp\": \"2025-12-22\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:4000/test/echo",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "echo"]
+            }
+          }
+        },
+        {
+          "name": "Delay 2 seconds",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/delay/2000",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "delay", "2000"]
+            }
+          }
+        },
+        {
+          "name": "Status 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/status/404",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "status", "404"]
+            }
+          }
+        },
+        {
+          "name": "Simulate Error",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/error",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "error"]
+            }
+          }
+        },
+        {
+          "name": "Test Cache",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/cache",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "cache"]
+            }
+          }
+        },
+        {
+          "name": "Test Headers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Custom-Header",
+                "value": "CustomValue"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:4000/test/headers",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "headers"]
+            }
+          }
+        },
+        {
+          "name": "Test IP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/ip",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "ip"]
+            }
+          }
+        },
+        {
+          "name": "Random Data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/random",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "random"]
+            }
+          }
+        },
+        {
+          "name": "Validate POST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:4000/test/validate",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "validate"]
+            }
+          }
+        },
+        {
+          "name": "Test Environment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/env",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "env"]
+            }
+          }
+        },
+        {
+          "name": "Test Memory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/memory",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "memory"]
+            }
+          }
+        },
+        {
+          "name": "Test Uptime",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/test/uptime",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["test", "uptime"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Metrics",
+      "item": [
+        {
+          "name": "API Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/metrics",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4000",
+              "path": ["metrics"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

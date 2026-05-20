@@ -1,0 +1,15 @@
+{
+  "name": "productivity-hub-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wrapper package.json to run the nested Productivity Hub project from the parent folder",
+  "scripts": {
+    "start": "npm --prefix \"./Productivity Hub\" start",
+    "dev": "npm --prefix \"./Productivity Hub\" run dev",
+    "test": "node test-api.js",
+    "test:api": "node test-api.js",
+    "start:test": "powershell -ExecutionPolicy Bypass -File ./start-and-test.ps1",
+    "bootstrap": "powershell -ExecutionPolicy Bypass -File .\\scripts\\bootstrap.ps1",
+    "bootstrap:node": "node ./scripts/bootstrap.js"
+  }
+}

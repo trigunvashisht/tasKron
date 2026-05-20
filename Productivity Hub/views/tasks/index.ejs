@@ -6,6 +6,48 @@
   <title>My Tasks - <%= appName %></title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes pulse {
+      0%, 100% {
+        background-color: rgba(13, 202, 240, 0.2);
+      }
+      50% {
+        background-color: rgba(13, 202, 240, 0.5);
+      }
+    }
+    
+    .task-row-new {
+      animation: slideIn 0.5s ease-out, pulse 1.5s ease-in-out;
+    }
+    
+    .task-row-updated {
+      animation: pulse 1s ease-in-out;
+    }
+    
+    #notifications {
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      z-index: 9999;
+      max-width: 350px;
+    }
+    
+    .ws-status {
+      display: inline-block;
+      margin-left: 10px;
+    }
+  </style>
 </head>
 <body class="bg-dark text-white">
   <!-- Navigation -->
@@ -28,7 +70,12 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
           <div>
             <h1><i class="fas fa-tasks text-primary"></i> My Tasks</h1>
-            <p class="text-muted">Welcome back, <%= currentUser.username %>!</p>
+            <p class="text-muted">
+              Welcome back, <%= currentUser.username %>!
+              <span id="ws-status" class="ws-status">
+                <span class="badge bg-warning">⚡ Connecting...</span>
+              </span>
+            </p>
           </div>
           <a href="/tasks/new" class="btn btn-success">
             <i class="fas fa-plus"></i> New Task
@@ -75,6 +122,50 @@
           </div>
         </div>
 
+        <!-- Search and Filter Bar -->
+        <div class="card bg-secondary mb-3">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="input-group">
+                  <span class="input-group-text bg-dark text-white"><i class="fas fa-search"></i></span>
+                  <input type="text" id="searchInput" class="form-control" placeholder="Search tasks...">
+                </div>
+              </div>
+              <div class="col-md-2">
+                <select id="filterPriority" class="form-select">
+                  <option value="">All Priorities</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <select id="filterStatus" class="form-select">
+                  <option value="">All Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="in-progress">In Progress</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <select id="filterCategory" class="form-select">
+                  <option value="">All Categories</option>
+                  <option value="work">Work</option>
+                  <option value="personal">Personal</option>
+                  <option value="study">Study</option>
+                  <option value="shopping">Shopping</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <button id="themeToggle" class="btn btn-outline-light w-100">
+                  <i class="fas fa-moon"></i> Dark Mode
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Tasks List -->
         <div class="card bg-secondary">
           <div class="card-header d-flex justify-content-between align-items-center">
@@ -96,11 +187,20 @@
                       <th>Actions</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <% tasks.forEach(task => { %>
-                    <tr>
+                  <tbody id="tasksTableBody">
+                    <% tasks.forEach(task => { 
+                      const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'completed';
+                    %>
+                    <tr data-task-id="<%= task._id %>" class="task-row <%= isOverdue ? 'table-danger' : '' %>" 
+                        data-title="<%= task.title.toLowerCase() %>"
+                        data-priority="<%= task.priority %>"
+                        data-status="<%= task.status %>"
+                        data-category="<%= (task.category || '').toLowerCase() %>">
                       <td>
                         <strong><%= task.title %></strong>
+                        <% if (isOverdue) { %>
+                          <span class="badge bg-danger ms-2"><i class="fas fa-exclamation-triangle"></i> OVERDUE</span>
+                        <% } %>
                         <% if (task.tags && task.tags.length > 0) { %>
                           <div class="mt-1">
                             <% task.tags.forEach(tag => { %>
@@ -122,21 +222,47 @@
                         <% } %>
                       </td>
                       <td>
-                        <% if (task.status === 'completed') { %>
-                          <span class="badge bg-success">Completed</span>
-                        <% } else if (task.status === 'in-progress') { %>
-                          <span class="badge bg-info">In Progress</span>
-                        <% } else if (task.status === 'cancelled') { %>
-                          <span class="badge bg-secondary">Cancelled</span>
-                        <% } else { %>
-                          <span class="badge bg-warning">Pending</span>
-                        <% } %>
+                        <div class="dropdown">
+                          <button class="btn btn-sm <%= task.status === 'completed' ? 'btn-success' : task.status === 'in-progress' ? 'btn-info' : 'btn-warning' %> dropdown-toggle" 
+                                  type="button" data-bs-toggle="dropdown">
+                            <% if (task.status === 'completed') { %>
+                              <i class="fas fa-check"></i> Completed
+                            <% } else if (task.status === 'in-progress') { %>
+                              <i class="fas fa-play"></i> In Progress
+                            <% } else { %>
+                              <i class="fas fa-clock"></i> Pending
+                            <% } %>
+                          </button>
+                          <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="changeStatus('<%= task._id %>', 'pending'); return false;">
+                              <i class="fas fa-clock"></i> Pending
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="changeStatus('<%= task._id %>', 'in-progress'); return false;">
+                              <i class="fas fa-play"></i> In Progress
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="changeStatus('<%= task._id %>', 'completed'); return false;">
+                              <i class="fas fa-check"></i> Completed
+                            </a></li>
+                          </ul>
+                        </div>
                       </td>
                       <td><%= task.category || 'Uncategorized' %></td>
-                      <td><%= task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No due date' %></td>
+                      <td>
+                        <% if (task.dueDate) { %>
+                          <%= new Date(task.dueDate).toLocaleDateString() %>
+                          <% if (isOverdue) { %>
+                            <br><small class="text-danger"><i class="fas fa-clock"></i> Overdue</small>
+                          <% } %>
+                        <% } else { %>
+                          No due date
+                        <% } %>
+                      </td>
                       <td>
                         <div class="btn-group">
-                          <button onclick="deleteTask('<%= task._id %>')" class="btn btn-sm btn-outline-danger">
+                          <a href="/tasks/<%= task._id %>/edit" class="btn btn-sm btn-outline-primary" title="Edit">
+                            <i class="fas fa-edit"></i>
+                          </a>
+                          <button onclick="deleteTask('<%= task._id %>')" class="btn btn-sm btn-outline-danger" title="Delete">
                             <i class="fas fa-trash"></i>
                           </button>
                         </div>
@@ -162,6 +288,9 @@
     </div>
   </div>
 
+  <!-- Notifications Container -->
+  <div id="notifications"></div>
+
   <footer class="bg-primary text-center py-3 mt-5">
     <div class="container">
       <p class="mb-0">&copy; <%= new Date().getFullYear() %> <%= appName %> - Task Management System</p>
@@ -169,26 +298,217 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/ws-client.js"></script>
   <script>
-    async function deleteTask(taskId) {
+    // Delete task function
+    function deleteTask(taskId) {
       if (confirm('Are you sure you want to delete this task?')) {
-        try {
-          const response = await fetch(`/tasks/${taskId}`, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-            }
-          });
-          
-          if (response.ok) {
-            location.reload();
-          } else {
-            alert('Failed to delete task');
-          }
-        } catch (error) {
-          alert('Error deleting task');
-        }
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/tasks/${taskId}/delete`;
+        document.body.appendChild(form);
+        form.submit();
       }
+    }
+
+    // Change task status
+    async function changeStatus(taskId, newStatus) {
+      try {
+        const response = await fetch(`/tasks/${taskId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: newStatus })
+        });
+        if (response.ok) {
+          window.location.reload();
+        }
+      } catch (error) {
+        console.error('Failed to change status:', error);
+        alert('Failed to update task status');
+      }
+    }
+
+    // Search and filter functionality
+    const searchInput = document.getElementById('searchInput');
+    const filterPriority = document.getElementById('filterPriority');
+    const filterStatus = document.getElementById('filterStatus');
+    const filterCategory = document.getElementById('filterCategory');
+    const taskRows = document.querySelectorAll('.task-row');
+
+    function filterTasks() {
+      const searchTerm = searchInput.value.toLowerCase();
+      const priority = filterPriority.value;
+      const status = filterStatus.value;
+      const category = filterCategory.value;
+
+      taskRows.forEach(row => {
+        const title = row.dataset.title;
+        const rowPriority = row.dataset.priority;
+        const rowStatus = row.dataset.status;
+        const rowCategory = row.dataset.category;
+
+        const matchesSearch = title.includes(searchTerm);
+        const matchesPriority = !priority || rowPriority === priority;
+        const matchesStatus = !status || rowStatus === status;
+        const matchesCategory = !category || rowCategory.includes(category);
+
+        if (matchesSearch && matchesPriority && matchesStatus && matchesCategory) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    searchInput.addEventListener('input', filterTasks);
+    filterPriority.addEventListener('change', filterTasks);
+    filterStatus.addEventListener('change', filterTasks);
+    filterCategory.addEventListener('change', filterTasks);
+
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const currentTheme = localStorage.getItem('theme') || 'dark';
+    
+    function applyTheme(theme) {
+      if (theme === 'light') {
+        document.body.classList.remove('bg-dark', 'text-white');
+        document.body.classList.add('bg-light', 'text-dark');
+        document.querySelectorAll('.card').forEach(card => {
+          card.classList.remove('bg-secondary');
+          card.classList.add('bg-white');
+        });
+        document.querySelectorAll('.table').forEach(table => {
+          table.classList.remove('table-dark');
+        });
+        themeToggle.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+      } else {
+        document.body.classList.remove('bg-light', 'text-dark');
+        document.body.classList.add('bg-dark', 'text-white');
+        themeToggle.innerHTML = '<i class="fas fa-moon"></i> Dark Mode';
+      }
+    }
+
+    applyTheme(currentTheme);
+
+    themeToggle.addEventListener('click', () => {
+      const newTheme = localStorage.getItem('theme') === 'light' ? 'dark' : 'light';
+      localStorage.setItem('theme', newTheme);
+      applyTheme(newTheme);
+    });
+
+    // Request notification permission
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    // Show notification for task updates
+    function showNotification(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, {
+          body: body,
+          icon: '/favicon.ico',
+          badge: '/favicon.ico'
+        });
+      }
+    }
+
+    // Listen for real-time task updates via WebSocket
+    setTimeout(() => {
+      if (window.wsClient) {
+        console.log('[tasks page] Registering WebSocket event handlers');
+        
+        // Update connection status
+        const updateStatus = (connected) => {
+          const statusEl = document.getElementById('ws-status');
+          if (statusEl) {
+            if (connected) {
+              statusEl.innerHTML = '<span class="badge bg-success">🟢 Live</span>';
+            } else {
+              statusEl.innerHTML = '<span class="badge bg-danger">🔴 Offline</span>';
+            }
+          }
+        };
+        
+        // Assume connected initially (will update on disconnect)
+        updateStatus(true);
+        
+        // Handle task created
+        window.wsClient.on('tasks:created', (data) => {
+          console.log('🎉 Task created in real-time:', data);
+          showNotification('New Task Created', `Task "${data.title || 'Untitled'}" was created`);
+          
+          // Add new row to table without full refresh
+          const tbody = document.getElementById('tasksTableBody');
+          if (tbody) {
+            const newRow = createTaskRow(data);
+            tbody.insertBefore(newRow, tbody.firstChild);
+            // Add animation
+            newRow.classList.add('task-row-new');
+          }
+        });
+
+        // Handle task updated
+        window.wsClient.on('tasks:updated', (data) => {
+          console.log('✏️ Task updated in real-time:', data);
+          showNotification('Task Updated', `Task was updated`);
+          
+          // Find and update the row
+          const row = document.querySelector(`tr[data-task-id="${data.id}"]`);
+          if (row) {
+            row.classList.add('task-row-updated');
+            setTimeout(() => row.classList.remove('task-row-updated'), 1000);
+            // Optionally reload for full update
+            setTimeout(() => window.location.reload(), 1500);
+          }
+        });
+
+        // Handle task deleted
+        window.wsClient.on('tasks:deleted', (data) => {
+          console.log('🗑️ Task deleted in real-time:', data);
+          showNotification('Task Deleted', `A task was deleted`);
+          
+          // Remove the row
+          const row = document.querySelector(`tr[data-task-id="${data.id}"]`);
+          if (row) {
+            row.style.opacity = '0';
+            row.style.transition = 'opacity 0.5s';
+            setTimeout(() => row.remove(), 500);
+          }
+        });
+      } else {
+        console.warn('[tasks page] wsClient not available');
+      }
+    }, 500);
+    
+    function createTaskRow(task) {
+      const row = document.createElement('tr');
+      row.setAttribute('data-task-id', task.id);
+      row.className = 'task-row';
+      row.innerHTML = `
+        <td>
+          <strong>${escapeHtml(task.title || 'Untitled Task')}</strong>
+          <span class="badge bg-info ms-2">NEW</span>
+        </td>
+        <td>No description</td>
+        <td><span class="badge bg-warning">Medium</span></td>
+        <td><span class="badge bg-warning">Pending</span></td>
+        <td><span class="badge bg-secondary">-</span></td>
+        <td>${new Date(task.createdAt).toLocaleDateString()}</td>
+        <td>
+          <div class="btn-group">
+            <button class="btn btn-sm btn-outline-primary" title="Refresh to edit">
+              <i class="fas fa-sync"></i>
+            </button>
+          </div>
+        </td>
+      `;
+      return row;
+    }
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
     }
   </script>
 </body>

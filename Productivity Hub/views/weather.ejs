@@ -1,123 +1,325 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= title %> - <%= appName %></title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
-            min-height: 100vh;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 2rem;
-            color: white;
-            text-align: center;
-        }
-        .weather-card {
-            background: rgba(255,255,255,0.1);
-            padding: 3rem;
-            border-radius: 15px;
-            backdrop-filter: blur(10px);
-            margin-top: 2rem;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-        }
-        .weather-icon {
-            font-size: 4rem;
-            margin-bottom: 1rem;
-        }
-        .temp {
-            font-size: 3rem;
-            font-weight: bold;
-            margin-bottom: 1rem;
-        }
-        .description {
-            font-size: 1.2rem;
-            margin-bottom: 2rem;
-            opacity: 0.9;
-        }
-        .btn {
-            display: inline-block;
-            padding: 12px 24px;
-            background: rgba(255,255,255,0.2);
-            color: white;
-            text-decoration: none;
-            border-radius: 8px;
-            margin: 10px;
-            transition: all 0.3s ease;
-            border: 2px solid rgba(255,255,255,0.3);
-        }
-        .btn:hover {
-            background: rgba(255,255,255,0.3);
-            transform: translateY(-2px);
-        }
-        .weather-info {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 1rem;
-            margin: 2rem 0;
-        }
-        .info-item {
-            background: rgba(255,255,255,0.1);
-            padding: 1rem;
-            border-radius: 10px;
-            text-align: center;
-        }
-        .info-value {
-            font-size: 1.5rem;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
-        }
-        .info-label {
-            font-size: 0.9rem;
-            opacity: 0.8;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - <%= appName %></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body { background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%); min-height: 100vh; }
+    .navbar { background: rgba(0,0,0,0.2) !important; }
+    .weather-card { background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); border-radius: 16px; color: white; }
+    .weather-icon-img { width: 100px; height: 100px; }
+    .temp-display { font-size: 4rem; font-weight: 700; line-height: 1; }
+    .stat-box { background: rgba(255,255,255,0.15); border-radius: 12px; padding: 1rem; text-align: center; color: white; }
+    .stat-box .value { font-size: 1.4rem; font-weight: 700; }
+    .stat-box .label { font-size: 0.8rem; opacity: 0.85; }
+    .search-card { background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); border-radius: 12px; }
+    .search-card .form-control { background: rgba(255,255,255,0.9); }
+    .city-btn { font-size: 0.8rem; margin-bottom: 4px; }
+    .section-card { background: rgba(255,255,255,0.1); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: white; }
+    .section-card h5, .section-card h6 { color: white; }
+    .section-card .btn-outline-primary { color: #cce5ff; border-color: rgba(255,255,255,0.4); }
+    .section-card .btn-outline-primary:hover { background: rgba(255,255,255,0.2); color: white; }
+    .section-card .btn-outline-warning { color: #ffe8a1; border-color: rgba(255,255,255,0.4); }
+    .section-card .btn-outline-warning:hover { background: rgba(255,255,255,0.2); color: white; }
+    .section-card .btn-outline-success { color: #b2f5c8; border-color: rgba(255,255,255,0.4); }
+    .section-card .btn-outline-success:hover { background: rgba(255,255,255,0.2); color: white; }
+    .section-card .btn-outline-info { color: #a8e6f0; border-color: rgba(255,255,255,0.4); }
+    .section-card .btn-outline-info:hover { background: rgba(255,255,255,0.2); color: white; }
+    .section-card .btn-outline-secondary { color: #ddd; border-color: rgba(255,255,255,0.4); }
+    .section-card .btn-outline-secondary:hover { background: rgba(255,255,255,0.2); color: white; }
+    .section-card .btn-outline-danger { color: #ffb3b3; border-color: rgba(255,255,255,0.4); }
+    .section-card .btn-outline-danger:hover { background: rgba(255,255,255,0.2); color: white; }
+    .section-card .btn-outline-dark { color: #eee; border-color: rgba(255,255,255,0.4); }
+    .section-card .btn-outline-dark:hover { background: rgba(255,255,255,0.2); color: white; }
+    h6.region-title { border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 0.4rem; margin-bottom: 0.75rem; }
+  </style>
 </head>
 <body>
+  <nav class="navbar navbar-expand-lg navbar-dark">
     <div class="container">
-        <h1>🌤️ Weather - <%= appName %></h1>
-        
-        <div class="weather-card">
-            <div class="weather-icon">☀️</div>
-            <div class="temp">22°C</div>
-            <div class="description">Sunny and Clear</div>
-            
-            <div class="weather-info">
-                <div class="info-item">
-                    <div class="info-value">65%</div>
-                    <div class="info-label">Humidity</div>
-                </div>
-                <div class="info-item">
-                    <div class="info-value">15 km/h</div>
-                    <div class="info-label">Wind Speed</div>
-                </div>
-                <div class="info-item">
-                    <div class="info-value">1013 hPa</div>
-                    <div class="info-label">Pressure</div>
-                </div>
-                <div class="info-item">
-                    <div class="info-value">10 km</div>
-                    <div class="info-label">Visibility</div>
-                </div>
-            </div>
-            
-            <p style="font-size: 0.9rem; opacity: 0.7; margin-top: 2rem;">
-                📍 Sample Weather Data • Last updated: Just now
-            </p>
-            
-            <% if (currentUser) { %>
-                <p>Hello, <%= currentUser.username %>! 👋</p>
-                <a href="/tasks" class="btn">View Your Tasks</a>
-            <% } %>
-            
-            <a href="/" class="btn">← Back to Home</a>
-        </div>
+      <a class="navbar-brand fw-bold" href="/"><i class="fas fa-bolt"></i> <%= appName %></a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link text-white" href="/"><i class="fas fa-home"></i> Home</a>
+        <a class="nav-link text-white" href="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+        <a class="nav-link text-white active fw-bold" href="/weather"><i class="fas fa-cloud-sun"></i> Weather</a>
+        <a class="nav-link text-white" href="/blog"><i class="fas fa-blog"></i> Blog</a>
+      </div>
     </div>
+  </nav>
+
+  <div class="container py-4">
+
+    <!-- Search Form -->
+    <div class="row mb-4">
+      <div class="col-md-6 mx-auto">
+        <div class="search-card p-3">
+          <h5 class="text-white mb-3"><i class="fas fa-search"></i> Search City</h5>
+          <form method="POST" action="/weather" id="weatherForm">
+            <div class="input-group">
+              <input type="text" class="form-control" name="city" id="cityInput"
+                     placeholder="Enter city name..."
+                     value="<%= typeof searchedCity !== 'undefined' && searchedCity ? searchedCity : '' %>" required>
+              <button class="btn btn-light fw-bold" type="submit">
+                <i class="fas fa-search"></i> Search
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <% if (typeof error !== 'undefined' && error) { %>
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="alert alert-danger">
+          <i class="fas fa-exclamation-triangle"></i> <%= error %>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Weather Display -->
+    <% if (typeof weather !== 'undefined' && weather) { %>
+    <div class="row mb-4">
+      <div class="col-md-10 mx-auto">
+        <div class="weather-card p-4">
+          <div class="row align-items-center">
+            <!-- Left: City + Temp + Description -->
+            <div class="col-md-5 text-center mb-3 mb-md-0">
+              <h2 class="fw-bold mb-1">
+                <i class="fas fa-map-marker-alt"></i>
+                <%= weather.location.city %><% if (weather.location.country) { %>, <%= weather.location.country %><% } %>
+              </h2>
+              <% if (weather.current.icon) { %>
+              <img src="https://openweathermap.org/img/wn/<%= weather.current.icon %>@4x.png"
+                   alt="<%= weather.current.description %>" class="weather-icon-img">
+              <% } else { %>
+              <i class="fas fa-sun fa-5x text-warning my-2"></i>
+              <% } %>
+              <div class="temp-display"><%= weather.current.temperature %>°C</div>
+              <p class="lead mt-1 mb-0 text-capitalize"><%= weather.current.description %></p>
+              <p class="mt-1" style="opacity:0.85;">Feels like <%= weather.current.feelsLike %>°C</p>
+            </div>
+
+            <!-- Right: Stats Grid -->
+            <div class="col-md-7">
+              <div class="row g-2">
+                <div class="col-6">
+                  <div class="stat-box">
+                    <i class="fas fa-tint fa-lg mb-1"></i>
+                    <div class="value"><%= weather.current.humidity %>%</div>
+                    <div class="label">Humidity</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="stat-box">
+                    <i class="fas fa-wind fa-lg mb-1"></i>
+                    <div class="value"><%= weather.current.windSpeed %> km/h</div>
+                    <div class="label">Wind Speed</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="stat-box">
+                    <i class="fas fa-tachometer-alt fa-lg mb-1"></i>
+                    <div class="value"><%= weather.current.pressure %> hPa</div>
+                    <div class="label">Pressure</div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="stat-box">
+                    <i class="fas fa-eye fa-lg mb-1"></i>
+                    <div class="value"><%= weather.current.visibility %> km</div>
+                    <div class="label">Visibility</div>
+                  </div>
+                </div>
+              </div>
+              <p class="text-center mt-3 mb-0" style="opacity:0.75; font-size:0.85rem;">
+                <i class="fas fa-clock"></i> Last updated: <%= new Date().toLocaleString() %>
+                &nbsp;•&nbsp; Auto-refreshes every 10 min
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Indian States & UTs -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="section-card p-4">
+          <h5><i class="fas fa-flag text-warning"></i> India — States & Union Territories</h5>
+          <div class="row mt-3">
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-mountain"></i> Northern States</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Delhi">Delhi</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Chandigarh">Chandigarh</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Shimla">Shimla (HP)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Srinagar">Srinagar (J&K)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Amritsar">Amritsar (Punjab)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Dehradun">Dehradun (UK)</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-sun"></i> Western States</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Mumbai">Mumbai (MH)</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Pune">Pune (MH)</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Ahmedabad">Ahmedabad (GJ)</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Surat">Surat (GJ)</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Jaipur">Jaipur (RJ)</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Jodhpur">Jodhpur (RJ)</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-leaf"></i> Eastern States</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Kolkata">Kolkata (WB)</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Bhubaneswar">Bhubaneswar (OD)</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Patna">Patna (BR)</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Ranchi">Ranchi (JH)</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Guwahati">Guwahati (AS)</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Shillong">Shillong (ML)</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-water"></i> Southern States</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Bangalore">Bangalore (KA)</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Chennai">Chennai (TN)</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Hyderabad">Hyderabad (TS)</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Kochi">Kochi (KL)</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Visakhapatnam">Visakhapatnam (AP)</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Puducherry">Puducherry</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-map"></i> Central States</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Bhopal">Bhopal (MP)</button>
+                <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Indore">Indore (MP)</button>
+                <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Raipur">Raipur (CG)</button>
+                <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Lucknow">Lucknow (UP)</button>
+                <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Varanasi">Varanasi (UP)</button>
+                <button class="btn btn-outline-secondary btn-sm city-btn" data-city="Agra">Agra (UP)</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-tree"></i> Northeast States</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-danger btn-sm city-btn" data-city="Imphal">Imphal (MN)</button>
+                <button class="btn btn-outline-danger btn-sm city-btn" data-city="Aizawl">Aizawl (MZ)</button>
+                <button class="btn btn-outline-danger btn-sm city-btn" data-city="Kohima">Kohima (NL)</button>
+                <button class="btn btn-outline-danger btn-sm city-btn" data-city="Agartala">Agartala (TR)</button>
+                <button class="btn btn-outline-danger btn-sm city-btn" data-city="Itanagar">Itanagar (AR)</button>
+                <button class="btn btn-outline-danger btn-sm city-btn" data-city="Gangtok">Gangtok (SK)</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-landmark"></i> Union Territories</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-dark btn-sm city-btn" data-city="New Delhi">New Delhi</button>
+                <button class="btn btn-outline-dark btn-sm city-btn" data-city="Leh">Leh (Ladakh)</button>
+                <button class="btn btn-outline-dark btn-sm city-btn" data-city="Port Blair">Port Blair (A&N)</button>
+                <button class="btn btn-outline-dark btn-sm city-btn" data-city="Daman">Daman</button>
+                <button class="btn btn-outline-dark btn-sm city-btn" data-city="Silvassa">Silvassa</button>
+                <button class="btn btn-outline-dark btn-sm city-btn" data-city="Kavaratti">Kavaratti</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-city"></i> More Major Cities</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Nagpur">Nagpur (MH)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Coimbatore">Coimbatore (TN)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Mysore">Mysore (KA)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Rajkot">Rajkot (GJ)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Ludhiana">Ludhiana (PB)</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Darjeeling">Darjeeling (WB)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- International Cities -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="section-card p-4">
+          <h5><i class="fas fa-globe"></i> International Cities</h5>
+          <div class="row mt-3">
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-flag-usa"></i> United States</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="New York">New York</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Los Angeles">Los Angeles</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Chicago">Chicago</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="Miami">Miami</button>
+                <button class="btn btn-outline-primary btn-sm city-btn" data-city="San Francisco">San Francisco</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-flag"></i> United Kingdom</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="London">London</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Manchester">Manchester</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Birmingham">Birmingham</button>
+                <button class="btn btn-outline-success btn-sm city-btn" data-city="Edinburgh">Edinburgh</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-flag"></i> Europe</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Paris">Paris</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Berlin">Berlin</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Rome">Rome</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Madrid">Madrid</button>
+                <button class="btn btn-outline-warning btn-sm city-btn" data-city="Amsterdam">Amsterdam</button>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+              <h6 class="region-title"><i class="fas fa-flag"></i> Asia Pacific</h6>
+              <div class="d-grid gap-1">
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Tokyo">Tokyo</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Beijing">Beijing</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Seoul">Seoul</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Singapore">Singapore</button>
+                <button class="btn btn-outline-info btn-sm city-btn" data-city="Sydney">Sydney</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // City button quick-search
+    document.querySelectorAll('.city-btn').forEach(btn => {
+      btn.addEventListener('click', function () {
+        document.getElementById('cityInput').value = this.dataset.city;
+        document.getElementById('weatherForm').submit();
+      });
+    });
+
+    // Loading state on form submit
+    document.getElementById('weatherForm').addEventListener('submit', function () {
+      const btn = this.querySelector('button[type="submit"]');
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+      btn.disabled = true;
+    });
+
+    // Auto-refresh every 10 minutes
+    setTimeout(() => location.reload(), 10 * 60 * 1000);
+  </script>
 </body>
 </html>

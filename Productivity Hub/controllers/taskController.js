@@ -1,5 +1,12 @@
 const winston = require('winston');
 const Task = require('../src/models/Task');
+const Redis = require('ioredis');
+
+console.log('🔧 TaskController: Loading Redis connection...');
+const redis = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
+redis.on('connect', () => console.log('✅ TaskController: Redis connected'));
+redis.on('ready', () => console.log('✅ TaskController: Redis ready'));
+redis.on('error', (err) => console.error('❌ TaskController: Redis error:', err.message));
 
 const logger = winston.createLogger({
   level: 'info',
@@ -94,6 +101,25 @@ const taskController = {
       
       await task.save();
       logger.info(`New task created by user ${req.session.email}: ${task.title}`);
+      
+      // Publish to Redis for real-time broadcast
+      console.log('📤 TaskController: Publishing task creation to Redis...');
+      try {
+        const subscribers = await redis.publish('tasks:created', JSON.stringify({
+          id: task._id.toString(),
+          title: task.title,
+          description: task.description,
+          priority: task.priority,
+          category: task.category,
+          status: task.status,
+          dueDate: task.dueDate,
+          tags: task.tags,
+          userId: task.userId
+        }));
+        console.log(`✅ TaskController: Published to ${subscribers} subscriber(s)`);
+      } catch (err) {
+        console.error('❌ TaskController: Failed to publish task to Redis:', err.message);
+      }
       
       res.redirect('/tasks');
     } catch (error) {
@@ -229,6 +255,23 @@ const taskController = {
       await task.save();
       logger.info(`Task updated by user ${req.session.email}: ${task.title}`);
       
+      // Publish to Redis for real-time broadcast
+      try {
+        await redis.publish('tasks:updated', JSON.stringify({
+          id: task._id.toString(),
+          title: task.title,
+          description: task.description,
+          priority: task.priority,
+          category: task.category,
+          status: task.status,
+          dueDate: task.dueDate,
+          tags: task.tags,
+          userId: task.userId
+        }));
+      } catch (err) {
+        console.warn('Failed to publish task update to Redis:', err.message);
+      }
+      
       res.redirect('/tasks');
     } catch (error) {
       console.error('Update task error:', error);
@@ -259,6 +302,17 @@ const taskController = {
       }
       
       logger.info(`Task deleted by user ${req.session.email}: ${task.title}`);
+      
+      // Publish to Redis for real-time broadcast
+      try {
+        await redis.publish('tasks:deleted', JSON.stringify({
+          id: task._id.toString(),
+          title: task.title
+        }));
+      } catch (err) {
+        console.warn('Failed to publish task deletion to Redis:', err.message);
+      }
+      
       res.redirect('/tasks');
     } catch (error) {
       console.error('Delete task error:', error);

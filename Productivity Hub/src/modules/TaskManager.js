@@ -17,7 +17,7 @@ class TaskManager {
       
       await fs.mkdir(path.dirname(this.dataFile), { recursive: true });
       await fs.writeFile(this.dataFile, JSON.stringify([], null, 2));
-      logger.info('Created tasks.json data file');
+      logger.info('Created tasks.json data file'); r
     }
   }
 
